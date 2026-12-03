@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oncology Infusion Digital Twin (OIDT)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-badge">OIDT TWIN</div>
+      <div class="brand-text">
+        <h1>Oncology Infusion Digital Twin</h1>
+        <p>Hybrid DES–ABM Decision Support Architecture • WSC 2026 Case Study</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <div class="clock-card">
+        <div class="clock-label">Simulation Clock</div>
+        <div class="clock-val" id="clock-display">Day 1 08:00</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Digital Twin Container -->
+  <div class="app-container">
+    
+    <!-- Left Column: Controls & Intervention Levers -->
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Policy Experiment</span>
+          <span style="font-size: 11px; color: var(--accent-cyan);">Table 2</span>
+        </div>
+        
+        <label for="scenario-select" style="font-size: 11px; color: var(--text-muted); text-transform: uppercase;">Active Configuration</label>
+        <select id="scenario-select" class="scenario-select">
+          <option value="S0">S0: Baseline (Historical Template)</option>
+          <option value="S1">S1: Scheduling (Uniform λ=13/hr)</option>
+          <option value="S2">S2: Pharmacy (Hybrid 30m Batch)</option>
+          <option value="S3">S3: Dynamic Staffing (Flex Nurse)</option>
+          <option value="S4">S4: Clinical Flexibility (0.9 θ_doc)</option>
+          <option value="S5">S5: Patient Behavior (Lower Var)</option>
+          <option value="S6">S6: Integrated Configuration (All S1-S5)</option>
+        </select>
+
+        <div id="scenario-desc" class="scenario-desc-box">
+          Loading scenario parameters...
+        </div>
+
+        <div class="lever-row">
+          <div class="lever-header">
+            <span class="lever-label">Arrival Schedule</span>
+            <span class="lever-val" id="lever-sched">Morning-Peaked</span>
+          </div>
+        </div>
+
+        <div class="lever-row">
+          <div class="lever-header">
+            <span class="lever-label">Pharmacy Compounding</span>
+            <span class="lever-val" id="lever-pharm">Pure On-Demand</span>
+          </div>
+        </div>
+
+        <div class="lever-row">
+          <div class="lever-header">
+            <span class="lever-label">Nursing Allocation</span>
+            <span class="lever-val" id="lever-staff">Fixed 7 Nurses</span>
+          </div>
+        </div>
+
+        <div class="lever-row">
+          <div class="lever-header">
+            <span class="lever-label">Clinical Threshold (θ_doc)</span>
+            <span class="lever-val" id="lever-thresh">Standard (1.0 θ)</span>
+          </div>
+        </div>
+
+        <div class="panel-title" style="margin-top: 18px;">Simulation Speed</div>
+        <div class="btn-group">
+          <button class="btn btn-secondary" id="speed-1x">1x</button>
+          <button class="btn btn-secondary" id="speed-5x">5x</button>
+          <button class="btn btn-secondary" id="speed-20x">20x</button>
+          <button class="btn btn-primary" id="pause-btn">⏸ Pause</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Facility Profile</div>
+        <div style="font-size: 12px; color: var(--text-muted); line-height: 1.6;">
+          <div>• <strong>24</strong> Infusion Chairs (8 per pod)</div>
+          <div>• <strong>7</strong> Primary Nurses + 1 Dynamic Flex</div>
+          <div>• <strong>3</strong> Pharmacy Compounding Hoods</div>
+          <div>• <strong>10h</strong> Daily Window (08:00 - 18:00)</div>
+          <div>• <strong>~130</strong> Patient Visits / Day</div>
+          <div>• <strong>90-Day</strong> Evaluation Horizon</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Column: Telemetry & Interactive 2D Floor Plan -->
+    <main class="twin-center">
+      
+      <!-- Top KPI Row -->
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-title">Mean TIS</div>
+          <div class="kpi-value"><span id="kpi-tis">305</span><span class="kpi-unit">min</span></div>
+          <div id="kpi-tis-diff"><span class="kpi-diff">Baseline</span></div>
+        </div>
+
+        <div class="kpi-card green">
+          <div class="kpi-title">Wait To Infusion</div>
+          <div class="kpi-value"><span id="kpi-wait-infusion">95</span><span class="kpi-unit">min</span></div>
+          <div id="kpi-wait-diff"><span class="kpi-diff">Baseline</span></div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-title">Chair Util (24h)</div>
+          <div class="kpi-value"><span id="kpi-chair-util">43.8%</span></div>
+          <div id="kpi-chair-diff"><span class="kpi-diff">Baseline</span></div>
+        </div>
+
+        <div class="kpi-card purple">
+          <div class="kpi-title">Nurse Util</div>
+          <div class="kpi-value"><span id="kpi-nurse-util">68%</span></div>
+          <div class="kpi-diff"><span class="kpi-diff">Target</span></div>
+        </div>
+
+        <div class="kpi-card amber">
+          <div class="kpi-title">Delay Rate</div>
+          <div class="kpi-value"><span id="kpi-delay-rate">18%</span></div>
+          <div id="kpi-delay-diff"><span class="kpi-diff">Baseline</span></div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-title">Avg Chair Queue</div>
+          <div class="kpi-value"><span id="kpi-q-chair">5.5</span></div>
+          <div class="kpi-diff"><span class="kpi-diff">q_chair(t)</span></div>
+        </div>
+      </div>
+
+      <!-- Live Clinic Floor Plan Layout -->
+      <div class="floorplan-container">
+        
+        <!-- Upstream Clinical Service Units -->
+        <div>
+          <div class="floor-section-title">
+            <span>Upstream Clinical Units (Check-in, Phlebotomy, Oncology Consult, Cleanroom Pharmacy)</span>
+            <span class="service-badge">DES &amp; ABM Coupled</span>
+          </div>
+
+          <div class="service-units-grid">
+            <!-- Waiting Lobby -->
+            <div class="service-unit-card">
+              <div style="font-size: 11px; font-weight:700; color:var(--text-muted);">WAITING LOBBY</div>
+              <div style="font-size: 16px; font-weight:800; color:var(--accent-blue); margin: 4px 0;" id="q-wait-count">0</div>
+              <div style="font-size: 10px; color:var(--text-muted);">Queue: Arrival &amp; Reg.</div>
+            </div>
+
+            <!-- Phlebotomy & Lab -->
+            <div class="service-unit-card">
+              <div style="font-size: 11px; font-weight:700; color:var(--text-muted);">LABORATORY / CBC</div>
+              <div style="font-size: 16px; font-weight:800; color:var(--accent-cyan); margin: 4px 0;" id="q-lab-count">0</div>
+              <div style="font-size: 10px; color:var(--text-muted);">ANC, Platelets, AST/ALT</div>
+            </div>
+
+            <!-- Oncologist Consult -->
+            <div class="service-unit-card">
+              <div style="font-size: 11px; font-weight:700; color:var(--text-muted);">ONCOLOGY CONSULT</div>
+              <div style="font-size: 13px; font-weight:700; color:#34d399; margin: 4px 0;">4 Clinicians Active</div>
+              <div style="font-size: 10px; color:var(--text-muted);">R_clinical &amp; θ_doc rules</div>
+            </div>
+
+            <!-- Pharmacy Cleanroom -->
+            <div class="service-unit-card">
+              <div style="font-size: 11px; font-weight:700; color:var(--text-muted);">CENTRAL PHARMACY</div>
+              <div style="font-size: 13px; font-weight:700; color:#f472b6; margin: 4px 0;">3 Compounding Hoods</div>
+              <div style="font-size: 10px; color:var(--text-muted);">Hazardous / On-demand</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Downstream Infusion Floor: 24 Chairs -->
+        <div class="chairs-section">
+          <div class="floor-section-title">
+            <span>Infusion Floor (24 Chairs)</span>
+            <span style="font-size: 11px; color: var(--accent-cyan);">Active: <strong id="occupied-chairs-count">0 / 24</strong> | Waiting: <strong id="q-chair-display">0</strong></span>
+          </div>
+
+          <div class="chairs-grid" id="chairs-grid">
+            <!-- Dynamically injected 24 chair pods -->
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+
+    <!-- Right Column: Staff Central Station & Event Log -->
+    <aside class="telemetry-sidebar">
+      
+      <!-- Nursing Staff Status -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Nursing Roster</span>
+          <span style="font-size: 11px; color: var(--accent-green);">ONS Compliant</span>
+        </div>
+
+        <div class="nursing-staff-list">
+          <div class="nurse-item">
+            <span>Nurse 1 (Pod A)</span>
+            <span class="nurse-status-pill active">ACTIVE</span>
+          </div>
+          <div class="nurse-item">
+            <span>Nurse 2 (Pod A)</span>
+            <span class="nurse-status-pill active">ACTIVE</span>
+          </div>
+          <div class="nurse-item">
+            <span>Nurse 3 (Pod B)</span>
+            <span class="nurse-status-pill active">ACTIVE</span>
+          </div>
+          <div class="nurse-item">
+            <span>Nurse 4 (Pod B)</span>
+            <span class="nurse-status-pill active">ACTIVE</span>
+          </div>
+          <div class="nurse-item">
+            <span>Nurse 5 (Pod C)</span>
+            <span class="nurse-status-pill active">ACTIVE</span>
+          </div>
+          <div class="nurse-item">
+            <span>Nurse 6 (Pod C)</span>
+            <span class="nurse-status-pill active">ACTIVE</span>
+          </div>
+          <div class="nurse-item">
+            <span>Nurse 7 (Floater)</span>
+            <span class="nurse-status-pill active">ACTIVE</span>
+          </div>
+          <div class="nurse-item" style="border-left: 3px solid var(--accent-purple);">
+            <span>Nurse 8 (Dynamic Flex)</span>
+            <span class="nurse-status-pill idle" id="flex-nurse-status">STANDBY</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-time Event Feed -->
+      <div class="panel" style="flex: 1; display: flex; flex-direction: column;">
+        <div class="panel-title">
+          <span>Live Trajectory Feed</span>
+          <span style="font-size: 11px; color: var(--text-muted);">Emergent Events</span>
+        </div>
+        <div class="event-feed" id="event-feed">
+          <!-- Live events injected here -->
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Bottom: Table 3 Benchmark Comparison -->
+    <section class="panel table-panel">
+      <div class="panel-title">
+        <span>Table 3: Scenario Outcomes &amp; Percentage Change from Baseline</span>
+        <span style="font-size: 11px; color: var(--text-muted);">90-Day Simulation Horizon</span>
+      </div>
+
+      <table class="benchmark-table">
+        <thead>
+          <tr>
+            <th>Scenario</th>
+            <th>Mean TIS (min)</th>
+            <th>SD TIS</th>
+            <th>Wait to Infusion (min)</th>
+            <th>Chair Util (24h norm)</th>
+            <th>Nurse Util</th>
+            <th>Treatment Delay Rate</th>
+          </tr>
+        </thead>
+        <tbody id="table3-body">
+          <!-- Dynamically populated from paper data -->
+        </tbody>
+      </table>
+    </section>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
